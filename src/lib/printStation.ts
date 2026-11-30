@@ -309,13 +309,20 @@ async function round(): Promise<boolean> {
   report(candidate.jobId, 'printing').catch(() => undefined);
   await syncJobs();
   await printCurrent();
+  await flushReports().catch(() => undefined);
   return true;
 }
 
 /** Run until there is nothing this phone can print. Safe to call often. */
 export async function runStation() {
   stationStore.set({ active: enabled() });
-  if (running || !enabled()) return;
+  if (running) return;
+  if (!enabled()) {
+    if (saved.reports.length && deviceId()) {
+      await flushReports().catch(() => undefined);
+    }
+    return;
+  }
   running = true;
   try {
     for (let i = 0; i < 50 && enabled(); i++) {
