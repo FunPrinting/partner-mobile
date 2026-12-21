@@ -5,7 +5,7 @@
  */
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { WEB_URL } from './config';
+import { fetchWeb } from './config';
 import { currentToken } from './session';
 
 const recent = new Map<string, number>();
@@ -34,7 +34,7 @@ export function reportError(error: unknown, opts: { level?: 'error' | 'warning';
     const message = String(err.message || 'Unknown error').slice(0, 5000);
     if (!allowed(`${level}:${message}`)) return;
     const token = currentToken();
-    fetch(`${WEB_URL}/api/errors`, {
+    fetchWeb('/api/errors', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
@@ -47,7 +47,7 @@ export function reportError(error: unknown, opts: { level?: 'error' | 'warning';
         platform: `${Platform.OS}-${Platform.Version}`.slice(0, 50),
         context: opts.context,
       }),
-      signal: AbortSignal.timeout(10_000),
+      timeoutMs: 10_000,
     }).catch(() => undefined);
   } catch {
     // reporting must never break the app

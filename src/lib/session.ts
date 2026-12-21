@@ -14,7 +14,7 @@ import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
-import { WEB_URL } from './config';
+import { fetchWeb, resolveReachableWebUrl } from './config';
 import { base64ToBase64url, base64url, safeEqual } from './encoding';
 import { createStore } from './store';
 
@@ -77,11 +77,11 @@ function fromResponse(data: any): Tokens {
 }
 
 async function postToken(body: object) {
-  const res = await fetch(`${WEB_URL}/api/partner/device-auth/token`, {
+  const res = await fetchWeb('/api/partner/device-auth/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    timeoutMs: TIMEOUT_MS,
   });
   const data = await res.json().catch(() => ({}));
   return { res, data };
@@ -136,7 +136,8 @@ export async function signIn(): Promise<{ ok: true } | { ok: false; error?: stri
   const challenge = base64ToBase64url(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 }));
   const state = base64url(Crypto.getRandomBytes(24));
   const callback = callbackUrl();
-  const url = new URL(`${WEB_URL}/partner/desktop-auth`);
+  const webBase = await resolveReachableWebUrl();
+  const url = new URL(`${webBase}/partner/desktop-auth`);
   url.searchParams.set('callback', callback);
   url.searchParams.set('state', state);
   url.searchParams.set('code_challenge', challenge);
@@ -221,11 +222,11 @@ export type ApiResult<T = any> = { ok: boolean; status: number; data: T };
 /** Partner API call with the access token; refreshes once on 401. Network errors throw. */
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<ApiResult<T>> {
   const send = async (token: string) => {
-    const res = await fetch(`${WEB_URL}${path}`, {
+    const res = await fetchWeb(path, {
       method: init.method ?? 'GET',
       headers: { Authorization: `Bearer ${token}`, 'X-App-Platform': 'mobile', 'X-App-Version': Constants.expoConfig?.version ?? '0.0.0', ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
+      timeoutMs: init.timeoutMs ?? TIMEOUT_MS,
     });
     const data = await res.json().catch(() => ({}));
     return { ok: res.ok, status: res.status, data };

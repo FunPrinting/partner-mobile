@@ -2,8 +2,9 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
 import type { Job } from './jobLogic';
 
+import { getActiveWebUrl } from './config.ts';
+
 const SIZES = { A4: [595.28, 841.89] as [number, number] };
-const WEB_URL = 'https://www.funprinting.store';
 
 const latin1 = (s: unknown) => String(s ?? '').replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
 const colourText: Record<string, string> = { bw: 'Black & White', color: 'Colour', mixed: 'Mixed Colour' };
@@ -84,7 +85,7 @@ export async function renderOrderSummaryPdf(job: Job, order: any = {}): Promise<
   const qrY = H - M - qrSize + 10;
 
   try {
-    const qr = QRCode.create(`${WEB_URL}/orders/${encodeURIComponent(job.orderId)}?scan=qr`, { errorCorrectionLevel: 'M' });
+    const qr = QRCode.create(`${getActiveWebUrl()}/orders/${encodeURIComponent(job.orderId)}?scan=qr`, { errorCorrectionLevel: 'M' });
     const count = qr.modules.size;
     const cell = qrSize / count;
     for (let r = 0; r < count; r++) {

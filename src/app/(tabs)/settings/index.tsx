@@ -4,7 +4,7 @@ import { Alert, Platform, View } from 'react-native';
 import { requestNotificationPermission } from '../../../../modules/printer-discovery';
 import PrinterSetup from '@/components/PrinterSetup';
 import { Button, Card, Row, Screen, Section, SwitchRow } from '@/components/ui';
-import { WEB_URL } from '@/lib/config';
+import { getActiveWebUrl } from '@/lib/config';
 import { connectionStore, sendRemoteControl } from '@/lib/connection';
 import { releaseCurrent, stationStore } from '@/lib/printStation';
 import { signOut } from '@/lib/session';
@@ -123,8 +123,8 @@ export default function SettingsScreen() {
 
       <Section title="Account">
         <Card>
-          <Row first title="Signed-in devices" subtitle="See and sign out your shop's apps" onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/partner/dashboard`)} />
-          <Row title="Help and contact" onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/contact`)} />
+          <Row first title="Signed-in devices" subtitle="See and sign out your shop's apps" onPress={() => WebBrowser.openBrowserAsync(`${getActiveWebUrl()}/partner/dashboard`)} />
+          <Row title="Help and contact" onPress={() => WebBrowser.openBrowserAsync(`${getActiveWebUrl()}/contact`)} />
         </Card>
       </Section>
 
