@@ -1,18 +1,30 @@
 /**
- * Server addresses. Primary domain stays https://www.funprinting.store with automatic
- * fallback to https://funprintingstore.vercel.app and https://fun-printing.vercel.app
- * if the primary host is unreachable. Override for staging or local development with
- * EXPO_PUBLIC_WEB_URL / EXPO_PUBLIC_WSS_URL (read at build time).
+ * Server addresses. Defaults to https://funprintingstore.vercel.app while
+ * https://funprinting.store is inactive/parked, with automatic failover across
+ * https://fun-printing.vercel.app and https://www.funprinting.store.
+ * Override for staging or local development with EXPO_PUBLIC_WEB_URL / EXPO_PUBLIC_WSS_URL.
  */
 const trim = (u: string) => u.trim().replace(/\/+$/, '');
 
 const DEFAULT_WEB_URLS = [
-  'https://www.funprinting.store',
   'https://funprintingstore.vercel.app',
   'https://fun-printing.vercel.app',
+  'https://www.funprinting.store',
 ];
 
 const GATEWAY_DOWN_STATUSES = new Set([521, 522, 523, 525, 526, 530]);
+
+function isJsonResponse(res: Response): boolean {
+  const ct = res.headers?.get?.('content-type') || '';
+  return ct.toLowerCase().includes('application/json');
+}
+
+function isWrongHostResponse(res: Response): boolean {
+  if (GATEWAY_DOWN_STATUSES.has(res.status)) return true;
+  // Parked/wrong origin servers (e.g. nginx 404 HTML) don't return JSON API responses
+  if (!isJsonResponse(res) && (res.status === 404 || res.status >= 500)) return true;
+  return false;
+}
 
 function buildWebUrls(): string[] {
   const listEnv = (process.env.EXPO_PUBLIC_WEB_URLS || '')
@@ -60,7 +72,7 @@ export async function fetchWeb(
         ...reqInit,
         signal: reqInit.signal || AbortSignal.timeout(timeoutMs),
       });
-      if (GATEWAY_DOWN_STATUSES.has(res.status) && i < candidates.length - 1) {
+      if (isWrongHostResponse(res) && i < candidates.length - 1) {
         lastRes = res;
         continue;
       }
@@ -82,7 +94,7 @@ export async function resolveReachableWebUrl(timeoutMs = 4_000, fetchImpl: typeo
         method: 'GET',
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!GATEWAY_DOWN_STATUSES.has(res.status)) {
+      if (res.ok && isJsonResponse(res)) {
         activeWebUrl = base;
         return base;
       }
